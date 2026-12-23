@@ -7,7 +7,7 @@ Built to separate **real hardware/sensor failures** (DS18B20 `-127°C` disconnec
 * **Author:** Brian David Amai (BSc Telecommunication & Information Engineering, DeKUT)
 * **Context:** DSAIL Undergraduate Research Assistant Assessment
 * **Dataset:** [Sensor Based Aquaponics Fish Pond Datasets](https://www.kaggle.com/datasets/ogbuokiriblessing/sensor-based-aquaponics-fish-pond-datasets) (HiPIC Research Group / Lacuna Fund, CC BY 4.0)
-* **Live Console:** `https://<your-subdomain>.streamlit.app` *(update after Streamlit deploy)*
+* **Live Console:** [https://aquapulse-ops.streamlit.app/](https://aquapulse-ops.streamlit.app/)
 
 ---
 
@@ -41,3 +41,4 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 streamlit run app.py
+
