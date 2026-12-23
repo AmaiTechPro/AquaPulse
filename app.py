@@ -116,7 +116,7 @@ with tab2:
         )
         .properties(height=360)
     )
-    st.altair_chart(bar, use_container_width=True)
+    st.altair_chart(bar, width='stretch')
 
     st.markdown("**Tier 1 Hardware Fault Breakdown**")
     f1, f2, f3 = st.columns(3)
@@ -138,7 +138,7 @@ with tab3:
         ["timestamp", "max_gap_hours", "is_outage_gap", "row_count"]
     ]
     st.markdown("**Top 10 Longest Outage Windows**")
-    st.dataframe(worst, use_container_width=True)
+    st.dataframe(worst, width='stretch')
 
 with tab4:
     st.subheader("Inspect & Export Flagged Hours")
@@ -146,7 +146,7 @@ with tab4:
     table_df = filtered.copy()
     if only_flagged:
         table_df = table_df[(table_df["is_hw_fault"] > 0) | (table_df["is_bio_anomaly"] > 0)]
-    st.dataframe(table_df, use_container_width=True)
+    st.dataframe(table_df, width='stretch')
 
     csv_bytes = table_df.to_csv(index=False).encode("utf-8")
     st.download_button(
@@ -161,3 +161,4 @@ st.caption(
     "AquaPulse v1 | Built by Brian David Amai (DeKUT BSc Telecommunication & Information Engineering) "
     "| Data source: HiPIC Aquaponics IoT Dataset (IoTPond2.csv, CC BY 4.0)"
 )
+
