@@ -141,7 +141,6 @@ story.append(Paragraph("Exploratory Analysis & Edge-to-Cloud Anomaly Detection P
 story.append(Paragraph(
     "<b>Applicant:</b> Brian David Amai &nbsp;|&nbsp; <b>Reg. No.:</b> E020-01-0994/2024 &nbsp;|&nbsp; "
     "<b>Program:</b> BSc Telecommunication &amp; Information Engineering (Year 3, DeKUT)<br/>"
-    "<b>Assessment:</b> DSAIL Undergraduate Research Assistant Recruitment (Prof. Ciira Maina) &nbsp;|&nbsp; "
     "<b>Email:</b> david.brian24@students.dkut.ac.ke &nbsp;|&nbsp; <b>GitHub:</b> github.com/AmaiTechPro",
     subtitle_s
 ))
@@ -329,11 +328,10 @@ story.append(Paragraph(
 
 story.append(Paragraph("8. Reproducibility &amp; Code Artifacts", h1_s))
 story.append(Paragraph(
-    "All analysis, schema audits, anomaly detection, and PDF report generation were executed in a dedicated Python 3.12 virtual "
-    "environment (<i>pandas</i>, <i>numpy</i>, <i>matplotlib</i>, <i>seaborn</i>, <i>scikit-learn</i>, <i>reportlab</i>). "
-    "The submitted code package contains: <b>(1) inspect_ponds.py</b> — automated cross-file schema/unit audit; "
-    "<b>(2) eda_aquaponics.py</b> — timestamp parsing, summary diagnostics, Isolation Forest flagging, and initial charts; and "
-    "<b>(3) build_report_pdf.py</b> — clean figure regeneration and reproducible compilation of this 3-page report.",
+    "All exploratory analysis, schema checks, anomaly diagnostics, and figures in this report were run in Python 3.12 "
+    "(<i>pandas</i>, <i>numpy</i>, <i>matplotlib</i>, <i>seaborn</i>, <i>scikit-learn</i>, <i>reportlab</i>). "
+    "Code and summary artifacts are available at https://github.com/AmaiTechPro/AquaPulse "
+    "(interactive prototype view: https://aquapulse-ops.streamlit.app/).",
     body_s
 ))
 
@@ -349,4 +347,3 @@ story.append(Paragraph(
 
 doc.build(story)
 print(f"SUCCESS! Generated 3-page PDF: {PDF_FILE}")
-
