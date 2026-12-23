@@ -110,8 +110,8 @@ doc = SimpleDocTemplate(
     pagesize=A4,
     leftMargin=1.45 * cm,
     rightMargin=1.45 * cm,
-    topMargin=1.25 * cm,
-    bottomMargin=1.2 * cm,
+    topMargin=0.95 * cm,
+    bottomMargin=0.95 * cm,
 )
 
 PRIMARY = colors.HexColor("#0F3D5E")
@@ -126,7 +126,7 @@ title_s = ParagraphStyle("TitleS", fontName="Helvetica-Bold", fontSize=14.5, lea
 subtitle_s = ParagraphStyle("SubS", fontName="Helvetica", fontSize=8.5, leading=11, textColor=MUTED, spaceAfter=4)
 h1_s = ParagraphStyle("H1S", fontName="Helvetica-Bold", fontSize=10.5, leading=13, textColor=PRIMARY, spaceBefore=7, spaceAfter=3)
 h2_s = ParagraphStyle("H2S", fontName="Helvetica-Bold", fontSize=8.8, leading=11, textColor=ACCENT, spaceBefore=5, spaceAfter=2)
-body_s = ParagraphStyle("BodyS", fontName="Helvetica", fontSize=8.2, leading=11.2, textColor=TEXT, alignment=TA_JUSTIFY, spaceAfter=3.5)
+body_s = ParagraphStyle("BodyS", fontName="Helvetica", fontSize=8.2, leading=11.2, textColor=TEXT, alignment=TA_JUSTIFY, spaceAfter=2.2)
 bullet_s = ParagraphStyle("BulletS", fontName="Helvetica", fontSize=8.0, leading=10.8, textColor=TEXT, leftIndent=11, firstLineIndent=-6, spaceAfter=2)
 cap_s = ParagraphStyle("CapS", fontName="Helvetica-Oblique", fontSize=7.4, leading=9.5, textColor=MUTED, alignment=TA_CENTER, spaceBefore=2, spaceAfter=5)
 th_s = ParagraphStyle("THS", fontName="Helvetica-Bold", fontSize=7.6, leading=9.5, textColor=colors.white, alignment=TA_LEFT)
@@ -173,8 +173,8 @@ t_meta.setStyle(TableStyle([
     ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT_BG]),
     ("GRID", (0, 0), (-1, -1), 0.4, BORDER),
     ("VALIGN", (0, 0), (-1, -1), "TOP"),
-    ("TOPPADDING", (0, 0), (-1, -1), 3.5),
-    ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5),
+    ("TOPPADDING", (0, 0), (-1, -1), 2.1),
+    ("BOTTOMPADDING", (0, 0), (-1, -1), 2.1),
 ]))
 story.append(t_meta)
 story.append(Spacer(1, 4))
@@ -208,8 +208,8 @@ t_audit.setStyle(TableStyle([
     ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT_BG]),
     ("GRID", (0, 0), (-1, -1), 0.4, BORDER),
     ("VALIGN", (0, 0), (-1, -1), "TOP"),
-    ("TOPPADDING", (0, 0), (-1, -1), 3.0),
-    ("BOTTOMPADDING", (0, 0), (-1, -1), 3.0),
+    ("TOPPADDING", (0, 0), (-1, -1), 1.8),
+    ("BOTTOMPADDING", (0, 0), (-1, -1), 1.8),
 ]))
 story.append(t_audit)
 
@@ -231,8 +231,8 @@ t_stats.setStyle(TableStyle([
     ("BACKGROUND", (0, 0), (-1, 0), PRIMARY),
     ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT_BG]),
     ("GRID", (0, 0), (-1, -1), 0.4, BORDER),
-    ("TOPPADDING", (0, 0), (-1, -1), 2.5),
-    ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+    ("TOPPADDING", (0, 0), (-1, -1), 1.5),
+    ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5),
 ]))
 story.append(t_stats)
 
@@ -246,7 +246,7 @@ story.append(Paragraph(
 ))
 
 story.append(Image("fig1_clean.png", width=17.8 * cm, height=9.7 * cm))
-story.append(Paragraph("Figure 1: Hourly mean sensor telemetry for IoTPond2 (June–October 2021). Note the mid-September pH probe step-drop, sustained Turbidity ceiling at 100 NTU, Nitrate accumulation, and 10¹⁰-scale MQ-137 Ammonia overflow spikes.", cap_s))
+story.append(Paragraph("Figure 1: Hourly mean sensor telemetry for IoTPond2 (June–October 2021). Note the mid-September pH probe step-drop, sustained Turbidity ceiling at 100 NTU, Nitrate accumulation, and 10<super>10</super>-scale MQ-137 Ammonia overflow spikes.", cap_s))
 
 story.append(Paragraph("• <b>DS18B20 OneWire Disconnect Error (-127.0 °C):</b> The minimum temperature of -127.0 °C is not a cold snap—it is the exact <i>DEVICE_DISCONNECTED_C</i> fault code emitted by Dallas DS18B20 sensors during power resets or loose wiring. Filtering invalid codes restores a stable pond temperature around 24–27 °C.", bullet_s))
 story.append(Paragraph("• <b>Catastrophic pH Probe Step-Drop (Min: -3.14):</b> While pH sits cleanly between ~6.9 and 8.5 from June to August, readings collapse to ~0 and -2 immediately after a September telemetry gap. Because physical fish-pond water cannot sustain negative pH, this clearly reflects probe failure or voltage-reference loss.", bullet_s))
@@ -296,8 +296,8 @@ t_arch.setStyle(TableStyle([
     ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT_BG]),
     ("GRID", (0, 0), (-1, -1), 0.4, BORDER),
     ("VALIGN", (0, 0), (-1, -1), "TOP"),
-    ("TOPPADDING", (0, 0), (-1, -1), 3.5),
-    ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5),
+    ("TOPPADDING", (0, 0), (-1, -1), 2.1),
+    ("BOTTOMPADDING", (0, 0), (-1, -1), 2.1),
 ]))
 story.append(t_arch)
 story.append(Spacer(1, 4))
@@ -349,3 +349,4 @@ story.append(Paragraph(
 
 doc.build(story)
 print(f"SUCCESS! Generated 3-page PDF: {PDF_FILE}")
+
