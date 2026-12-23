@@ -1,0 +1,118 @@
+﻿version: "2.0"
+canonical_timestamp: "timestamp"
+canonical_unit_policy:
+  dissolved_oxygen: "mg/L"
+  ammonia: "raw_or_mg_L"
+  nitrate: "raw_or_mg_L"
+  temperature: "C"
+  turbidity: "NTU"
+  ph: "pH"
+
+# Exact literal timezone suffixes known to break pandas default parsing
+strip_tz_suffixes:
+  - "CET"
+  - "CEST"
+  - "UTC"
+  - "EAT"
+
+sensors:
+  Temperature_C:
+    unit: "C"
+    aliases:
+      - "temperature (c)"
+      - "temperature(c)"
+      - "temperature"
+    physical_min: 0.0
+    physical_max: 50.0
+    fault_codes:
+      - -127.0
+    max_slew_per_min: 5.0
+    flatline_window_rows: 120
+
+  Turbidity_NTU:
+    unit: "NTU"
+    aliases:
+      - "turbidity (ntu)"
+      - "turbidity(ntu)"
+      - "turbidity"
+    physical_min: 0.0
+    physical_max: 100.0
+    saturation_ceiling: 100.0
+    max_slew_per_min: 80.0
+    flatline_window_rows: 120
+
+  DO_raw:
+    unit: "mg/L"
+    aliases:
+      - "dissolved oxygen(g/ml)"
+      - "dissolved oxygen (g/ml)"
+      - "dissolved oxygen (mg/l)"
+      - "disolved oxygen"
+      - "dissolved oxygen"
+      - "do_raw"
+      - "do"
+    physical_min: 0.0
+    physical_max: 50.0
+    max_slew_per_min: 20.0
+    flatline_window_rows: 120
+
+  pH:
+    unit: "pH"
+    aliases:
+      - "ph"
+    physical_min: 0.0
+    physical_max: 14.0
+    max_slew_per_min: 2.0
+    flatline_window_rows: 120
+
+  Ammonia_raw:
+    unit: "mg/L"
+    aliases:
+      - "ammonia(g/ml)"
+      - "ammonia (g/ml)"
+      - "ammonia (mg/l)"
+      - "ammonia"
+      - "ammonia_raw"
+    physical_min: 0.0
+    physical_max: 1000000.0
+    max_slew_per_min: 50000.0
+    flatline_window_rows: 120
+
+  Nitrate_raw:
+    unit: "mg/L"
+    aliases:
+      - "nitrate(g/ml)"
+      - "nitrate (g/ml)"
+      - "nitrate (mg/l)"
+      - "nitrate"
+      - "nitrate_raw"
+    physical_min: 0.0
+    physical_max: 5000.0
+    max_slew_per_min: 500.0
+    flatline_window_rows: 120
+
+metadata_fields:
+  timestamp:
+    aliases:
+      - "created_at"
+      - "date"
+      - "timestamp"
+  entry_id:
+    aliases:
+      - "entry_id"
+  Population:
+    aliases:
+      - "population"
+  Fish_Length_cm:
+    aliases:
+      - "fish_length (cm)"
+      - "fish_length(cm)"
+      - "total_length (cm)"
+      - "length"
+      - "lenght"
+  Fish_Weight_g:
+    aliases:
+      - "fish_weight (g)"
+      - "fish_weight(g)"
+      - "weight (g)"
+      - "weight"

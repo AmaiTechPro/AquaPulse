@@ -1,164 +1,254 @@
-﻿import streamlit as st
-import pandas as pd
-import numpy as np
+﻿import sqlite3
+from pathlib import Path
+
 import altair as alt
+import pandas as pd
+import streamlit as st
 
 st.set_page_config(
-    page_title="AquaPulse | IoT Aquaponics Anomaly Console",
+    page_title="AquaPulse v2 | Multi-Pond IoT Fleet Console",
     page_icon="💧",
     layout="wide",
 )
 
+BASE_DIR = Path(__file__).parent
+
+
 @st.cache_data
-def load_data():
-    df = pd.read_csv("aquapulse_hourly.csv")
-    df["timestamp"] = pd.to_datetime(df["timestamp"])
+def load_csv(filename: str) -> pd.DataFrame:
+    path = BASE_DIR / filename
+    if not path.exists():
+        return pd.DataFrame()
+    return pd.read_csv(path)
+
+
+@st.cache_data
+def load_hourly() -> pd.DataFrame:
+    df = load_csv("aquapulse_hourly.csv")
+    if not df.empty and "timestamp" in df.columns:
+        df["timestamp"] = pd.to_datetime(df["timestamp"])
     return df
 
-df = load_data()
 
-# Sidebar controls
-st.sidebar.title("AquaPulse Controls")
-st.sidebar.caption("DSAIL Research Prototype | IoTPond2.csv (172,249 raw rows)")
+fleet_df = load_csv("aquapulse_fleet_summary.csv")
+scorecard_df = load_csv("aquapulse_sensor_scorecard.csv")
+hourly_df = load_hourly()
+
+# Sidebar
+st.sidebar.title("AquaPulse v2 Controls")
+st.sidebar.caption("Production-grade multi-pond IoT telemetry & anomaly platform")
 
 mode = st.sidebar.radio(
-    "Signal View Mode",
+    "Signal View Mode (Hourly Deep-Dive)",
     ["Sanitized (Tier 1 Filtered)", "Raw (Unfiltered Sensor Feed)"],
-    index=0,
 )
 
-min_dt, max_dt = df["timestamp"].min().to_pydatetime(), df["timestamp"].max().to_pydatetime()
-date_range = st.sidebar.slider(
-    "Inspection Window",
-    min_value=min_dt,
-    max_value=max_dt,
-    value=(min_dt, max_dt),
-    format="YYYY-MM-DD",
+pond_options = ["All Ponds (Fleet)"] + (
+    sorted(scorecard_df["pond"].unique().tolist()) if not scorecard_df.empty else []
 )
+selected_pond = st.sidebar.selectbox("Scorecard Pond Filter", pond_options)
 
-filtered = df[(df["timestamp"] >= date_range[0]) & (df["timestamp"] <= date_range[1])].copy()
+if not hourly_df.empty:
+    min_dt = hourly_df["timestamp"].min().to_pydatetime()
+    max_dt = hourly_df["timestamp"].max().to_pydatetime()
+    date_range = st.sidebar.slider(
+        "IoTPond2 Inspection Window",
+        min_value=min_dt,
+        max_value=max_dt,
+        value=(min_dt, max_dt),
+        format="YYYY-MM-DD",
+    )
+    filtered = hourly_df[
+        (hourly_df["timestamp"] >= date_range[0]) & (hourly_df["timestamp"] <= date_range[1])
+    ].copy()
+else:
+    filtered = pd.DataFrame()
 
 # Header
-st.title("AquaPulse — Edge-to-Cloud Aquaculture Anomaly Console")
+st.title("AquaPulse v2 — Multi-Pond IoT Fleet & Anomaly Console")
 st.markdown(
-    "Two-tier anomaly detection separating **deterministic sensor/hardware faults** "
-    "(Tier 1: DS18B20 `-127°C`, pH `< 0 / > 14`, MQ-137 `> 1e6`) from **multivariate biological stress events** "
-    "(Tier 2: Isolation Forest on sanitized water-quality telemetry)."
+    "End-to-end **schema normalization** (`schema_registry.py`), **proactive fault & drift diagnostics** "
+    "(`config/sensor_profiles.yaml` + `fault_engine.py`), and **live MQTT quarantine ingestion** "
+    "(`mqtt_ingest.py`) across all 11 aquaponics ponds."
 )
 
-# KPI Strip
-total_rows = int(filtered["row_count"].sum())
-hw_faults = int(filtered["is_hw_fault"].sum())
-bio_flags = int(filtered["is_bio_anomaly"].sum())
-outage_gaps = int(filtered["is_outage_gap"].sum())
-max_gap_hr = float(filtered["gap_sec"].max() / 3600) if len(filtered) > 0 else 0.0
-hw_pct = (hw_faults / total_rows * 100) if total_rows > 0 else 0.0
+# Fleet KPI Strip
+if not fleet_df.empty:
+    f_rows = int(fleet_df["rows"].sum())
+    f_hw = int(fleet_df["hw_faults"].sum())
+    f_flat = int(fleet_df["flatline_rows"].sum())
+    f_slew = int(fleet_df["slew_spikes"].sum())
+    f_drift = int(fleet_df["drift_warnings"].sum())
+    f_hw_pct = (f_hw / f_rows * 100.0) if f_rows else 0.0
 
-c1, c2, c3, c4, c5 = st.columns(5)
-c1.metric("Telemetry Rows", f"{total_rows:,}")
-c2.metric("Tier 1 HW Faults", f"{hw_faults:,}", f"{hw_pct:.1f}% of feed", delta_color="inverse")
-c3.metric("Tier 2 Bio Stress", f"{bio_flags:,}", "Sanitized Isolation Forest")
-c4.metric("Outage Gaps > 60s", f"{outage_gaps:,}")
-c5.metric("Max Blackout Gap", f"{max_gap_hr:.2f} hrs")
+    k1, k2, k3, k4, k5 = st.columns(5)
+    k1.metric("Fleet Telemetry Rows", f"{f_rows:,}", f"{len(fleet_df)} ponds")
+    k2.metric("Hardware Faults", f"{f_hw:,}", f"{f_hw_pct:.1f}% of fleet", delta_color="inverse")
+    k3.metric("Flatlined Rows", f"{f_flat:,}", "Frozen / stuck probes")
+    k4.metric("Slew-Rate Spikes", f"{f_slew:,}", "Impossible jumps")
+    k5.metric("Drift Warnings", f"{f_drift:,}", "Rolling 24h median shift")
 
-tab1, tab2, tab3, tab4 = st.tabs([
-    "Telemetry Comparison",
-    "Tier 1 vs. Tier 2 Anomalies",
+tab_fleet, tab_scorecard, tab_deepdive, tab_outages, tab_live = st.tabs([
+    "Fleet Overview (11 Ponds)",
+    "Sensor Reliability Scorecards",
+    "Tier 1 vs. Tier 2 (IoTPond2)",
     "Network & Outage Audit",
-    "Flagged Hours & Export",
+    "Live MQTT & Quarantine",
 ])
 
-with tab1:
-    st.subheader(f"Hourly Water-Quality Telemetry — {mode}")
-    temp_col = "Temperature_clean" if "Sanitized" in mode else "Temperature_C"
-    ph_col = "pH_clean" if "Sanitized" in mode else "pH"
-    amm_col = "Ammonia_clean" if "Sanitized" in mode else "Ammonia_raw"
-
-    col_a, col_b = st.columns(2)
-    with col_a:
-        st.markdown("**Temperature (°C)**")
-        st.line_chart(filtered.set_index("timestamp")[temp_col])
-        st.markdown("**pH Level**")
-        st.line_chart(filtered.set_index("timestamp")[ph_col])
-        st.markdown("**Ammonia (median raw / sanitized)**")
-        st.line_chart(filtered.set_index("timestamp")[amm_col])
-    with col_b:
-        st.markdown("**Dissolved Oxygen (raw)**")
-        st.line_chart(filtered.set_index("timestamp")["DO_raw"])
-        st.markdown("**Turbidity (NTU)**")
-        st.line_chart(filtered.set_index("timestamp")["Turbidity_NTU"])
-        st.markdown("**Nitrate (raw)**")
-        st.line_chart(filtered.set_index("timestamp")["Nitrate_raw"])
-
-with tab2:
-    st.subheader("Hardware Faults vs. Biological Stress Events (Hourly Counts)")
-    chart_df = filtered[["timestamp", "is_hw_fault", "is_bio_anomaly"]].melt(
-        "timestamp", var_name="Anomaly_Type", value_name="Count"
-    )
-    chart_df["Anomaly_Type"] = chart_df["Anomaly_Type"].map({
-        "is_hw_fault": "Tier 1: Hardware Fault",
-        "is_bio_anomaly": "Tier 2: Biological Stress",
-    })
-    bar = (
-        alt.Chart(chart_df)
-        .mark_bar()
-        .encode(
-            x=alt.X("timestamp:T", title="Timestamp"),
-            y=alt.Y("Count:Q", title="Flagged Rows per Hour"),
-            color=alt.Color(
-                "Anomaly_Type:N",
-                scale=alt.Scale(
-                    domain=["Tier 1: Hardware Fault", "Tier 2: Biological Stress"],
-                    range=["#dc2626", "#f59e0b"],
-                ),
-            ),
-            tooltip=["timestamp:T", "Anomaly_Type:N", "Count:Q"],
+with tab_fleet:
+    st.subheader("Fleet-Wide Fault Profile Across All 11 Ponds")
+    if not fleet_df.empty:
+        melt_df = fleet_df[["pond", "hw_faults", "flatline_rows", "slew_spikes", "drift_warnings"]].melt(
+            "pond", var_name="Failure_Mode", value_name="Rows"
         )
-        .properties(height=360)
-    )
-    st.altair_chart(bar, width='stretch')
+        melt_df["Failure_Mode"] = melt_df["Failure_Mode"].map({
+            "hw_faults": "Hardware Bounds / Fault Code",
+            "flatline_rows": "Flatline / Frozen Probe",
+            "slew_spikes": "Slew-Rate Spike",
+            "drift_warnings": "Rolling Drift Warning",
+        })
+        chart = (
+            alt.Chart(melt_df)
+            .mark_bar()
+            .encode(
+                x=alt.X("pond:N", title="Pond"),
+                y=alt.Y("Rows:Q", title="Flagged Rows"),
+                color=alt.Color(
+                    "Failure_Mode:N",
+                    scale=alt.Scale(
+                        domain=[
+                            "Hardware Bounds / Fault Code",
+                            "Flatline / Frozen Probe",
+                            "Slew-Rate Spike",
+                            "Rolling Drift Warning",
+                        ],
+                        range=["#dc2626", "#6366f1", "#f59e0b", "#14b8a6"],
+                    ),
+                ),
+                tooltip=["pond:N", "Failure_Mode:N", "Rows:Q"],
+            )
+            .properties(height=360)
+        )
+        st.altair_chart(chart, width="stretch")
 
-    st.markdown("**Tier 1 Hardware Fault Breakdown**")
-    f1, f2, f3 = st.columns(3)
-    f1.metric("DS18B20 Disconnects (-127°C / OOB)", f"{int(filtered['fault_temp_ds18b20'].sum()):,}")
-    f2.metric("pH Probe Failures (<0 or >14)", f"{int(filtered['fault_ph_bounds'].sum()):,}")
-    f3.metric("MQ-137 Overflow / NaN (>1e6)", f"{int(filtered['fault_ammonia_overflow'].sum()):,}")
+        st.markdown("**Fleet Summary Table**")
+        st.dataframe(fleet_df, width="stretch")
+    else:
+        st.warning("aquapulse_fleet_summary.csv not found.")
 
-with tab3:
-    st.subheader("Connectivity & Outage Diagnostics")
-    st.markdown(
-        "Explicitly logs telemetry dropouts (`gap > 60s`) rather than silently interpolating "
-        "fake sensor curves across dead network windows."
-    )
-    gap_df = filtered.copy()
-    gap_df["max_gap_hours"] = gap_df["gap_sec"] / 3600.0
-    st.bar_chart(gap_df.set_index("timestamp")["max_gap_hours"])
+with tab_scorecard:
+    st.subheader(f"Sensor Reliability Scorecards — {selected_pond}")
+    if not scorecard_df.empty:
+        sc = (
+            scorecard_df
+            if selected_pond == "All Ponds (Fleet)"
+            else scorecard_df[scorecard_df["pond"] == selected_pond]
+        )
+        bar = (
+            alt.Chart(sc)
+            .mark_bar()
+            .encode(
+                x=alt.X("sensor:N", title="Canonical Sensor"),
+                y=alt.Y("reliability_pct:Q", title="Reliability (%)", scale=alt.Scale(domain=[0, 100])),
+                color=alt.Color("pond:N", title="Pond"),
+                tooltip=["pond:N", "sensor:N", "reliability_pct:Q", "hw_faults:Q", "flatline_rows:Q", "slew_spikes:Q", "drift_warnings:Q"],
+            )
+            .properties(height=340)
+        )
+        st.altair_chart(bar, width="stretch")
+        st.dataframe(sc.sort_values(["reliability_pct", "pond"]), width="stretch")
+    else:
+        st.warning("aquapulse_sensor_scorecard.csv not found.")
 
-    worst = gap_df.sort_values("gap_sec", ascending=False).head(10)[
-        ["timestamp", "max_gap_hours", "is_outage_gap", "row_count"]
-    ]
-    st.markdown("**Top 10 Longest Outage Windows**")
-    st.dataframe(worst, width='stretch')
+with tab_deepdive:
+    st.subheader(f"IoTPond2 Hourly Telemetry & Anomaly Breakdown — {mode}")
+    if not filtered.empty:
+        temp_col = "Temperature_clean" if "Sanitized" in mode else "Temperature_C"
+        ph_col = "pH_clean" if "Sanitized" in mode else "pH"
+        amm_col = "Ammonia_clean" if "Sanitized" in mode else "Ammonia_raw"
 
-with tab4:
-    st.subheader("Inspect & Export Flagged Hours")
-    only_flagged = st.checkbox("Show only hours with Tier 1 or Tier 2 flags", value=True)
-    table_df = filtered.copy()
-    if only_flagged:
-        table_df = table_df[(table_df["is_hw_fault"] > 0) | (table_df["is_bio_anomaly"] > 0)]
-    st.dataframe(table_df, width='stretch')
+        col_a, col_b = st.columns(2)
+        with col_a:
+            st.markdown("**Temperature (°C)**")
+            st.line_chart(filtered.set_index("timestamp")[temp_col])
+            st.markdown("**pH Level**")
+            st.line_chart(filtered.set_index("timestamp")[ph_col])
+        with col_b:
+            st.markdown("**Ammonia (raw / sanitized)**")
+            st.line_chart(filtered.set_index("timestamp")[amm_col])
+            st.markdown("**Dissolved Oxygen (raw)**")
+            st.line_chart(filtered.set_index("timestamp")["DO_raw"])
 
-    csv_bytes = table_df.to_csv(index=False).encode("utf-8")
-    st.download_button(
-        "Download Filtered Hourly Audit CSV",
-        data=csv_bytes,
-        file_name="aquapulse_audit_export.csv",
-        mime="text/csv",
-    )
+        chart_df = filtered[["timestamp", "is_hw_fault", "is_bio_anomaly"]].melt(
+            "timestamp", var_name="Anomaly_Type", value_name="Count"
+        )
+        chart_df["Anomaly_Type"] = chart_df["Anomaly_Type"].map({
+            "is_hw_fault": "Tier 1: Hardware Fault",
+            "is_bio_anomaly": "Tier 2: Biological Stress",
+        })
+        t_bar = (
+            alt.Chart(chart_df)
+            .mark_bar()
+            .encode(
+                x=alt.X("timestamp:T", title="Timestamp"),
+                y=alt.Y("Count:Q", title="Flagged Rows per Hour"),
+                color=alt.Color(
+                    "Anomaly_Type:N",
+                    scale=alt.Scale(
+                        domain=["Tier 1: Hardware Fault", "Tier 2: Biological Stress"],
+                        range=["#dc2626", "#f59e0b"],
+                    ),
+                ),
+                tooltip=["timestamp:T", "Anomaly_Type:N", "Count:Q"],
+            )
+            .properties(height=320)
+        )
+        st.altair_chart(t_bar, width="stretch")
+    else:
+        st.warning("aquapulse_hourly.csv not found.")
+
+with tab_outages:
+    st.subheader("Connectivity & Outage Diagnostics (IoTPond2)")
+    if not filtered.empty:
+        gap_df = filtered.copy()
+        gap_df["max_gap_hours"] = gap_df["gap_sec"] / 3600.0
+        st.bar_chart(gap_df.set_index("timestamp")["max_gap_hours"])
+        worst = gap_df.sort_values("gap_sec", ascending=False).head(10)[
+            ["timestamp", "max_gap_hours", "is_outage_gap", "row_count"]
+        ]
+        st.markdown("**Top 10 Longest Outage Windows**")
+        st.dataframe(worst, width="stretch")
+
+with tab_live:
+    st.subheader("Live MQTT Ingestion & Quarantine Monitor")
+    live_db = BASE_DIR / "aquapulse_live.db"
+    if live_db.exists():
+        conn = sqlite3.connect(live_db)
+        tel_df = pd.read_sql_query(
+            "SELECT * FROM telemetry_live ORDER BY id DESC LIMIT 50", conn
+        )
+        quar_df = pd.read_sql_query(
+            "SELECT * FROM quarantine_live ORDER BY id DESC LIMIT 50", conn
+        )
+        conn.close()
+
+        c1, c2 = st.columns(2)
+        c1.metric("Live Packets Ingested", len(tel_df))
+        c2.metric("Quarantined Packets", len(quar_df))
+        st.markdown("**Recent Live Telemetry (`telemetry_live`)**")
+        st.dataframe(tel_df, width="stretch")
+        st.markdown("**Quarantined Payloads (`quarantine_live`)**")
+        st.dataframe(quar_df, width="stretch")
+    else:
+        st.info(
+            "No local `aquapulse_live.db` detected in this environment. "
+            "Run `python mqtt_ingest.py` locally to stream live ESP32/MQTT packets on "
+            "`aquapulse/+/telemetry` and populate the quarantine monitor."
+        )
 
 st.divider()
 st.caption(
-    "AquaPulse v1 | Built by Brian David Amai (DeKUT BSc Telecommunication & Information Engineering) "
-    "| Data source: HiPIC Aquaponics IoT Dataset (IoTPond2.csv, CC BY 4.0)"
+    "AquaPulse v2 | Built by Brian David Amai (DeKUT BSc Telecommunication & Information Engineering) "
+    "| Data source: HiPIC Aquaponics IoT Dataset (11 Ponds, 1,114,969 rows, CC BY 4.0)"
 )
-
